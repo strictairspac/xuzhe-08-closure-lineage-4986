@@ -2,9 +2,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.repositories.batches import create_batch, list_batches, read_batch
+from src.repositories.batches import archive_batch, create_batch, list_batches, read_batch
 from src.schemas.jobs import BatchCreate
-from src.security.access import Actor, actor, can_write
+from src.security.access import Actor, actor, can_write, is_admin
 
 
 router = APIRouter(prefix="/api/batches", tags=["inputs"])
@@ -26,3 +26,11 @@ def batch(batch_id: UUID):
 @router.post("", status_code=201)
 def create(body: BatchCreate, current: Actor = Depends(can_write)):
     return create_batch(body.label, body.data.model_dump(mode="json"), current.email)
+
+
+@router.post("/{batch_id}/archive")
+def archive(batch_id: UUID, current: Actor = Depends(is_admin)):
+    state = archive_batch(str(batch_id), current.email)
+    if state is None:
+        raise HTTPException(404, "Input batch not found")
+    return state

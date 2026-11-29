@@ -8,6 +8,7 @@ JWT_SECRET = os.environ["JWT_SECRET"]
 REDIS_URL = os.environ["REDIS_URL"]
 SEED_DEMO = os.getenv("SEED_DEMO", "true").lower() == "true"
 DEMO_PASSWORD = os.environ["DEMO_PASSWORD"]
+ARCHIVE_DIR = os.getenv("ARCHIVE_DIR", "/var/lib/input-archive")
 if len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must contain at least 32 characters")
 

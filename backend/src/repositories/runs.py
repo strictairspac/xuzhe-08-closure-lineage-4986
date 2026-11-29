@@ -5,9 +5,18 @@ from src.database import engine
 from src.encoding import checksum, new_id, now_ms
 from src.models import inputs, results, runs
 from src.repositories.audit import record
+from src.repositories.batches import release_payload_if_idle
 
 
 public = [column for column in runs.c if column.name not in {"claim", "lease_at_ms"}]
+
+
+class BatchMissing(Exception):
+    pass
+
+
+class BatchArchived(Exception):
+    pass
 
 
 def enqueue(batch_id: str, actor: str):
@@ -16,6 +25,13 @@ def enqueue(batch_id: str, actor: str):
         "status": Status.QUEUED, "attempts": 0, "created_at_ms": now_ms(),
     }
     with engine.begin() as connection:
+        batch = connection.execute(
+            select(inputs.c.archived_at_ms).where(inputs.c.id == batch_id).with_for_update()
+        ).mappings().first()
+        if batch is None:
+            raise BatchMissing(batch_id)
+        if batch["archived_at_ms"] is not None:
+            raise BatchArchived(batch_id)
         connection.execute(runs.insert().values(**row))
         record(connection, actor, Action.QUEUE, row["id"])
     return row
@@ -38,6 +54,7 @@ def claim_next():
                 error="Execution lease expired repeatedly",
             ))
             record(connection, row["actor"], Action.COMPLETE, row["id"])
+            release_payload_if_idle(connection, row["input_id"])
             return None
         claim = new_id()
         connection.execute(runs.update().where(runs.c.id == row["id"]).values(
@@ -62,6 +79,8 @@ def finish(run_id: str, claim: str, actor: str, evidence=None, error=None) -> bo
                 run_id=run_id, checksum=checksum(evidence), evidence=evidence,
             ))
         record(connection, actor, Action.COMPLETE, run_id)
+        input_id = connection.execute(select(runs.c.input_id).where(runs.c.id == run_id)).scalar_one()
+        release_payload_if_idle(connection, input_id)
         return True
 
 

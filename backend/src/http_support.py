@@ -4,6 +4,8 @@ from uuid import uuid4
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from src.services.archive import ArchiveError
+
 
 logger = logging.getLogger(__name__)
 MAX_REQUEST_BYTES = 512 * 1024
@@ -26,3 +28,8 @@ async def request_metadata(request, call_next):
 async def database_error(request, error: SQLAlchemyError):
     logger.error("Database error on %s", request.url.path, exc_info=error)
     return JSONResponse({"detail": "Database operation unavailable"}, status_code=503)
+
+
+async def archive_error(request, error: ArchiveError):
+    logger.error("Archive storage error on %s", request.url.path, exc_info=error)
+    return JSONResponse({"detail": "Archive storage is unavailable"}, status_code=503)

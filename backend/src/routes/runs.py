@@ -3,8 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from src.constants import Status
-from src.repositories.batches import read_batch
-from src.repositories.runs import enqueue, get_run, list_runs
+from src.repositories.runs import BatchArchived, BatchMissing, enqueue, get_run, list_runs
 from src.schemas.jobs import RunCreate
 from src.security.access import Actor, actor, can_write
 from src.services.evidence import make_export
@@ -21,10 +20,12 @@ def index(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
 
 @router.post("", status_code=202)
 def submit(body: RunCreate, current: Actor = Depends(can_write)):
-    input_id = str(body.input_id)
-    if read_batch(input_id) is None:
+    try:
+        return enqueue(str(body.input_id), current.email)
+    except BatchMissing:
         raise HTTPException(404, "Input batch not found")
-    return enqueue(input_id, current.email)
+    except BatchArchived:
+        raise HTTPException(409, "Input batch is archived and no longer accepts runs")
 
 
 def require_run(run_id: UUID):

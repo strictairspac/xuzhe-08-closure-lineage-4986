@@ -16,9 +16,10 @@ inputs = Table(
     Column("label", String(100), nullable=False),
     Column("owner", String(160), ForeignKey("users.email"), nullable=False),
     Column("checksum", String(64), nullable=False),
-    Column("payload", JSON, nullable=False),
+    Column("payload", JSON),
     Column("is_demo", Boolean, nullable=False),
     Column("created_at_ms", BigInteger, nullable=False),
+    Column("archived_at_ms", BigInteger),
 )
 runs = Table(
     "runs", metadata,

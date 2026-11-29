@@ -13,3 +13,11 @@ def dependencies_ready() -> None:
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
     cache.ping()
+
+
+def upgrade() -> None:
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE input_batches ADD COLUMN IF NOT EXISTS archived_at_ms BIGINT"))
+        connection.execute(text("ALTER TABLE input_batches ALTER COLUMN payload DROP NOT NULL"))

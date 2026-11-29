@@ -27,6 +27,8 @@ services:
     command: ["python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--limit-concurrency", "40"]
     ports:
       - "127.0.0.1:${BACKEND_PORT:-19477}:8000"
+    volumes:
+      - archive-data:/var/lib/input-archive
     depends_on:
       db:
         condition: service_healthy
@@ -88,3 +90,4 @@ services:
 volumes:
   db-data:
   redis-data:
+  archive-data:

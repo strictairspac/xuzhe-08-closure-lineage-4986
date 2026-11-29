@@ -4,5 +4,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN useradd --system --uid 10001 service
+RUN mkdir -p /var/lib/input-archive && chown service /var/lib/input-archive
 COPY . .
 USER service
